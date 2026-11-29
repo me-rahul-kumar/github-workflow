@@ -1,0 +1,47 @@
+name: Scheduled Cleanup and Caching
+
+on:
+  push:
+    branches: [ main ]
+  # Runs automatically every day at 02:30 UTC (08:00 AM IST)
+  schedule:
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+# Cancels any older in-progress run for the same branch if a new push arrives
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cached-task:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Restore or save cache
+        id: cache-demo
+        uses: actions/cache@v4
+        with:
+          path: my-cached-data
+          # Cache key changes only when your workflow file changes
+          key: ${{ runner.os }}-demo-cache-${{ hashFiles('.github/workflows/schedule-and-cache.yml') }}
+
+      - name: Use or generate cached data
+        run: |
+          if [ "${{ steps.cache-demo.outputs.cache-hit }}" == "true" ]; then
+            echo "Cache HIT! Reusing saved files from previous run:"
+            cat my-cached-data/info.txt
+          else
+            echo "Cache MISS! Generating data for the first time..."
+            mkdir -p my-cached-data
+            echo "Cached on $(date)" > my-cached-data/info.txt
+          fi
+
+      - name: Write a Markdown summary to the GitHub UI
+        run: |
+          echo "### Run Summary" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Trigger event:** \`${{ github.event_name }}\`" >> "$GITHUB_STEP_SUMMARY"
+          echo "- **Cache hit:** \`${{ steps.cache-demo.outputs.cache-hit || 'false' }}\`" >> "$GITHUB_STEP_SUMMARY"
