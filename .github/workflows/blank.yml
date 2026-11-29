@@ -1,15 +1,15 @@
-name: My First workflow
+name : My First workflow
 
 on: [push]
 
 jobs:
   greet-user:
 
-  run-on: ubuntu-latest
+  runs-on: ubuntu-latest
   steps:
 
-  -name: Checkout code
+  - name: Checkout code
   uses: actions/checkout@v4
 
-  -name: Print a Welcome message
+  - name: Print a Welcome message
   run: echo "Hello Rahul"
