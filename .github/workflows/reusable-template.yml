@@ -1,0 +1,38 @@
+name: Reusable Build and Check Template
+
+on:
+  workflow_call:
+    inputs:
+      app_name:
+        description: 'Name of the service being built'
+        required: true
+        type: string
+      environment:
+        description: 'Target environment'
+        required: false
+        default: 'dev'
+        type: string
+    secrets:
+      DEPLOY_KEY:
+        required: false
+    outputs:
+      build_status:
+        description: 'Result message from the reusable job'
+        value: ${{ jobs.run-template.outputs.status }}
+
+jobs:
+  run-template:
+    runs-on: ubuntu-latest
+    outputs:
+      status: ${{ steps.build.outputs.result }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Run standardized build steps
+        id: build
+        run: |
+          echo "Building service: ${{ inputs.app_name }}"
+          echo "Target environment: ${{ inputs.environment }}"
+          echo "result=Successfully built ${{ inputs.app_name }} for ${{ inputs.environment }}" >> "$GITHUB_OUTPUT"
