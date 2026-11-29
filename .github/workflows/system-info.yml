@@ -1,0 +1,34 @@
+name: System Info and Greeting
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+env:
+  USER_NAME: Rahul
+  ENVIRONMENT: learning
+
+jobs:
+  inspect-system:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Print custom greeting
+        run: |
+          echo "Hello, $USER_NAME!"
+          echo "Current environment: $ENVIRONMENT"
+
+      - name: Check runner system details
+        run: |
+          echo "OS Version:"
+          uname -a
+          echo "Current directory files:"
+          ls -la
+
+      - name: Run only on main branch
+        if: github.ref == 'refs/heads/main'
+        run: echo "Confirmed! This ran directly on the main branch."
