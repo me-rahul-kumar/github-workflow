@@ -1,0 +1,42 @@
+name: Multi-Job Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  # Job 1: Runs first
+  prepare-build:
+    runs-on: ubuntu-latest
+    outputs:
+      build_tag: ${{ steps.generate_tag.outputs.tag }}
+
+    steps:
+      - name: Generate build version tag
+        id: generate_tag
+        run: |
+          VERSION="v1.0.${{ github.run_number }}"
+          echo "Generated tag: $VERSION"
+          echo "tag=$VERSION" >> "$GITHUB_OUTPUT"
+
+  # Job 2: Runs in parallel with Job 1 (no 'needs' defined)
+  run-lint-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Simulate code quality check
+        run: echo "Checking code formatting and syntax... All good!"
+
+  # Job 3: Waits for BOTH Job 1 and Job 2 to succeed before starting
+  deploy-app:
+    needs: [ prepare-build, run-lint-check ]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Deploy using version from Job 1
+        run: |
+          echo "All checks passed!"
+          echo "Deploying version: ${{ needs.prepare-build.outputs.build_tag }}"
