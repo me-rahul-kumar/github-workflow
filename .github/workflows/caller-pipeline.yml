@@ -1,0 +1,33 @@
+name: Main Caller Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  # Call #1: Build Frontend
+  build-frontend:
+    uses: ./.github/workflows/reusable-template.yml
+    with:
+      app_name: web-frontend
+      environment: staging
+    secrets: inherit
+
+  # Call #2: Build Backend API in parallel
+  build-backend:
+    uses: ./.github/workflows/reusable-template.yml
+    with:
+      app_name: api-backend
+      environment: production
+    secrets: inherit
+
+  # Job 3: Read outputs returned by the reusable workflows
+  summary:
+    needs: [ build-frontend, build-backend ]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Print combined status
+        run: |
+          echo "Frontend: ${{ needs.build-frontend.outputs.build_status }}"
+          echo "Backend:  ${{ needs.build-backend.outputs.build_status }}"
